@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fretboard Trainer</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#d9531e">
+<style>
+:root{--bg:#faf8f4;--fg:#222;--mut:#777;--card:#fff;--line:#d8d2c6;--acc:#d9531e;--blue:#2c6fbb;--grn:#2e8b57;--red:#c0392b;--wood:#efe4d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#eee;--mut:#9a9a9a;--card:#222426;--line:#3b3d40;--acc:#ff7a45;--blue:#6aa7f0;--grn:#4cc58a;--red:#ff6b5b;--wood:#2b2620;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#eee;--mut:#9a9a9a;--card:#222426;--line:#3b3d40;--acc:#ff7a45;--blue:#6aa7f0;--grn:#4cc58a;--red:#ff6b5b;--wood:#2b2620;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 10px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row label{color:var(--mut);font-size:14px}
+.board{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}
+svg{min-width:760px;width:100%;display:block}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--mut);margin-top:10px}
+.big{font-size:22px;font-weight:600;margin:8px 0}
+.fb{min-height:24px;font-weight:600}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{min-width:56px}
+.beats{display:flex;gap:6px}.beats i{width:14px;height:14px;border-radius:50%;background:var(--line)}.beats i.b{background:var(--acc)}
+.chords{display:flex;gap:8px;margin:8px 0}.chords div{flex:1;text-align:center;padding:10px 4px;border:2px solid var(--line);border-radius:10px;font-weight:600}.chords div.cur{border-color:var(--acc);background:var(--card)}
+.ls{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.ls>div{flex:1}.ls input{width:20px;height:20px;margin-top:3px}.mut{color:var(--mut);font-size:14px}input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;max-width:320px;box-sizing:border-box}.bd{display:inline-block;margin:3px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;opacity:.4}.bd.on{opacity:1;background:var(--acc);color:#fff;border-color:var(--acc)}progress{width:100%;height:10px}h3{margin:16px 0 2px;font-size:16px}
+</style></head><body><main>
+<h1>🎸 Fretboard Trainer</h1>
+<nav id="tabs"></nav><div class="row" style="margin-top:-4px"><label>Tuning A =</label><select onchange="A4=+this.value;tone(69,.6)"><option selected>432</option><option>440</option></select><label>Hz</label><button id="micb" onclick="micToggle()">🎤 Mic off</button></div>
+<div id="ctl"></div>
+<div class="board"><svg id="fb" viewBox="0 0 1000 235"></svg></div>
+<div id="extra"></div>
+<script>
+const OPEN=[4,11,7,2,9,4],SN=['e','B','G','D','A','E'],MID=[64,59,55,50,45,40];
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const NAT=[0,2,4,5,7,9,11],INT=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+const SC={'Major':[0,2,4,5,7,9,11],'Natural minor':[0,2,3,5,7,8,10],'Dorian':[0,2,3,5,7,9,10],'Mixolydian':[0,2,4,5,7,9,10],'Minor pentatonic':[0,3,5,7,10],'Major pentatonic':[0,2,4,7,9],'Blues':[0,3,5,6,7,10],'Locrian':[0,1,3,5,6,8,10]};
+const $=s=>document.querySelector(s);
+let flats=false;const nm=p=>(flats?FL:SH)[p%12];
+const line=f=>60+1800*(1-Math.pow(2,-f/12));
+const px=f=>f==0?32:(line(f-1)+line(f))/2,py=s=>30+s*32;
+const S={tab:'today',
+ learn:{sel:null,str:[1,1,1,1,1,1],nat:1,lab:1},
+ quiz:{mode:'name',nat:1,str:[1,1,1,1,1,1],q:null,ans:null,ok:0,tot:0,streak:0},
+ scale:{root:0,type:'Major',lab:'note',ct:1},
+ imp:{key:0,run:0,b:-1,bpm:90,lab:'note'}};
+const PD={xp:0,streak:0,last:'',stage:0,correct:0,total:0,mic:0,stats:{},done:{},badges:[],t:0};
+let P=Object.assign({},PD);try{Object.assign(P,JSON.parse(localStorage.getItem('fbP')||'{}'))}catch(e){}
+let stats=P.stats;P.pm=P.pm||{};
+const saveStats=()=>{P.stats=stats;P.done=done;P.t=Date.now();try{localStorage.setItem('fbP',JSON.stringify(P))}catch(e){}clearTimeout(pushT);if(ghcfg())pushT=setTimeout(ghPush,4000)};
+let A4=432,ac,deaf=0;function tone(m,dur=1,type='triangle',vol=.25){deaf=Date.now()+dur*900+150;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=A4*2**((m-69)/12);g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}catch(e){}}
+const pcAt=(s,f)=>(OPEN[s]+f)%12;
+
+function draw(mark){let h='';
+ for(const f of[3,5,7,9])h+=`<circle cx="${px(f)}" cy="110" r="6" fill="var(--line)"/>`;
+ h+=`<circle cx="${px(12)}" cy="78" r="6" fill="var(--line)"/><circle cx="${px(12)}" cy="142" r="6" fill="var(--line)"/>`;
+ h+=`<rect x="56" y="30" width="6" height="160" fill="var(--mut)"/>`;
+ for(let f=1;f<=12;f++)h+=`<line x1="${line(f)}" y1="30" x2="${line(f)}" y2="190" stroke="var(--mut)" stroke-width="1.5"/><text x="${px(f)}" y="218" text-anchor="middle" font-size="13" fill="var(--mut)">${f}</text>`;
+ for(let s=0;s<6;s++)h+=`<line x1="40" y1="${py(s)}" x2="${line(12)}" y2="${py(s)}" stroke="var(--mut)" stroke-width="${1+s*.5}"/><text x="12" y="${py(s)+5}" font-size="14" fill="var(--mut)">${SN[s]}</text>`;
+ for(let s=0;s<6;s++)for(let f=0;f<=12;f++){const m=mark(s,f,pcAt(s,f));
+  h+=`<g data-s="${s}" data-f="${f}" style="cursor:pointer">`;
+  if(m)h+=`<circle cx="${px(f)}" cy="${py(s)}" r="${m.r||12}" fill="${m.fill||'none'}" stroke="${m.stroke||'none'}" stroke-width="2" opacity="${m.op||1}"/>`+(m.t?`<text x="${px(f)}" y="${py(s)+4.5}" text-anchor="middle" font-size="${m.fs||12}" font-weight="600" fill="${m.tc||'#fff'}">${m.t}</text>`:'');
+  h+=`<circle cx="${px(f)}" cy="${py(s)}" r="14" fill="transparent"/></g>`}
+ $('#fb').innerHTML=h}
+$('#fb').addEventListener('click',e=>{const g=e.target.closest('[data-s]');if(g){const s=+g.dataset.s,f=+g.dataset.f;tone(MID[s]+f);onPos(s,f)}});
+let onPos=()=>{};
+
+const chip=(l,on,fn)=>`<button class="${on?'on':''}" onclick="${fn}">${l}</button>`;
+const strChips=k=>SN.map((n,i)=>chip(n,S[k].str[i],`S.${k}.str[${i}]^=1;R()`)).join('');
+const rootSel=(k,f)=>`<select onchange="${f}">${SH.map((_,i)=>`<option value="${i}" ${S[k][k=='scale'?'root':'key']==i?'selected':''}>${FL[i]==SH[i]?SH[i]:SH[i]+'/'+FL[i]}</option>`).join('')}</select>`;
+
+function R(){
+ $('#tabs').innerHTML=[['today','Today'],['plan','Plan'],['learn','Learn'],['quiz','Quiz'],['ear','Ear'],['scale','Scales'],['shapes','Shapes'],['imp','Improv']].map(([k,l])=>chip(l,S.tab==k,`go('${k}')`)).join('');
+ ({today:vToday,plan:vPlan,learn:vLearn,quiz:vQuiz,ear:vEar,scale:vScale,shapes:vShapes,imp:vImp})[S.tab]();$('.board').style.display=S.tab=='plan'?'none':'';$('.board').style.opacity=S.tab=='imp'&&S.imp.feel?.05:1}
+
+function vLearn(){const L=S.learn;
+ $('#ctl').innerHTML=`<div class="row"><label>Strings</label>${strChips('learn')}</div><div class="row">${chip('Naturals only',L.nat,'S.learn.nat^=1;R()')}${chip('Show labels',L.lab,'S.learn.lab^=1;R()')}${chip('Clear',false,'S.learn.sel=null;R()')}${chip('🎤 Show what I play',L.listen,'S.learn.listen^=1;if(S.learn.listen&&!MIC.on)micToggle();R()')}</div>`;
+ draw((s,f,pc)=>{if(!L.str[s]||(L.nat&&!NAT.includes(pc)))return null;
+  const t=L.lab?nm(pc):'';
+  if(L.sel===null)return{fill:pc==0?'var(--acc)':'var(--blue)',t,r:12};
+  return pc==L.sel?{fill:'var(--acc)',t:nm(pc),r:15,fs:14}:{fill:'var(--blue)',t,op:.18}});
+ onPos=(s,f)=>{const pc=pcAt(s,f);S.learn.sel=S.learn.sel===pc?null:pc;R()};
+ $('#extra').innerHTML=`<div class="tip"><b>Tap any note</b> to light up every copy of it. Start with your anchors: low <b>E</b> and <b>A</b> strings. <b>Landmarks:</b> the only natural-note neighbors with no sharp between them are <b>E–F</b> and <b>B–C</b> (one fret apart). <b>Octave shape:</b> from a note on the low E string, go two strings up and two frets over (A string → +2 frets on D string) and you get the same note one octave higher; the high e string is the same as low E. Turn off labels and tap around to test yourself, then move to Quiz.</div>`}
+
+function weight(pc){const s=stats[pc]||[0,0];return 1+2*s[1]}
+function newQ(){const Q=S.quiz,c=[];
+ for(let s=0;s<6;s++)if(Q.str[s])for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!Q.nat||NAT.includes(pc))c.push({s,f,pc,w:weight(pc)})}
+ if(!c.length){Q.q=null;return}
+ let t=c.reduce((a,x)=>a+x.w,0)*Math.random();let q=c[c.length-1];for(const x of c){t-=x.w;if(t<=0){q=x;break}}
+ Q.q=q;Q.ans=null}
+function answer(ok){const Q=S.quiz,pc=Q.q.pc;Q.tot++;stats[pc]=stats[pc]||[0,0];
+ if(ok){Q.ok++;Q.streak++;stats[pc][0]++}else{Q.streak=0;stats[pc][1]++}
+ saveStats();Q.ans={ok};R();if(ok)setTimeout(()=>{if(S.tab=='quiz'&&S.quiz.ans){newQ();R()}},650)}
+function vQuiz(){const Q=S.quiz,q=Q.q;
+ $('#ctl').innerHTML=`<div class="row">${chip('Name the note',Q.mode=='name',"S.quiz.mode='name';newQ();R()")}${chip('Find the note',Q.mode=='find',"S.quiz.mode='find';newQ();R()")}${chip('Naturals only',Q.nat,'S.quiz.nat^=1;newQ();R()')}</div><div class="row"><label>Strings</label>${SN.map((n,i)=>chip(n,Q.str[i],`S.quiz.str[${i}]^=1;newQ();R()`)).join('')}</div>`;
+ if(!q){draw(()=>null);$('#extra').innerHTML='<div class="tip">Select at least one string.</div>';return}
+ const score=`<div class="row"><label>Score ${Q.ok}/${Q.tot} · streak ${Q.streak}</label>${chip('Reset weak-note memory',false,"stats={};P.stats=stats;saveStats();R()")}</div>`;
+ const nextBtn=Q.ans&&!Q.ans.ok?chip('Next →',true,'newQ();R()'):'';
+ if(Q.mode=='name'){
+  draw((s,f,pc)=>(s==q.s&&f==q.f)?{fill:Q.ans?(Q.ans.ok?'var(--grn)':'var(--red)'):'var(--acc)',r:15,t:Q.ans?nm(pc):'?',fs:13}:null);
+  onPos=()=>{};
+  const pcs=Q.nat?NAT:[0,1,2,3,4,5,6,7,8,9,10,11];
+  $('#extra').innerHTML=`<div class="big">What note is this?</div><div class="mut">⌨️ Type the letter. Sharps and flats: G# or Bb. Enter = next.</div><div class="btns">${pcs.map(p=>`<button ${Q.ans?'disabled':''} onclick="answer(${p}==S.quiz.q.pc)">${NAT.includes(p)?SH[p]:SH[p]+'/'+FL[p]}</button>`).join('')}</div><div class="fb" style="color:var(--${Q.ans?(Q.ans.ok?'grn':'red'):'mut'})">${Q.ans?(Q.ans.ok?'Correct!':'It was '+(NAT.includes(q.pc)?SH[q.pc]:SH[q.pc]+'/'+FL[q.pc])):''}</div>${nextBtn}${score}`}
+ else{
+  draw((s,f,pc)=>{if(!Q.ans)return null;if(s==q.s&&pc==q.pc)return{fill:'var(--grn)',r:13,t:nm(pc)};return null});
+  onPos=(s,f)=>{if(Q.ans)return;answer(s==q.s&&pcAt(s,f)==q.pc)};
+  $('#extra').innerHTML=`<div class="big">Find <span style="color:var(--acc)">${NAT.includes(q.pc)?SH[q.pc]:SH[q.pc]+'/'+FL[q.pc]}</span> on the <span style="color:var(--acc)">${SN[q.s]}</span> string</div><div class="fb" style="color:var(--${Q.ans?(Q.ans.ok?'grn':'red'):'mut'})">${Q.ans?(Q.ans.ok?'Correct!':'Not quite, correct spots shown in green'):'Tap the fret.'}</div>${nextBtn}${score}`}}
+
+function vScale(){const C=S.scale,iv=SC[C.type];flats=[5,10,3,8,1,6].includes(C.root);
+ $('#ctl').innerHTML=`<div class="row"><label>Root</label>${rootSel('scale',"S.scale.root=+this.value;R()")}<label>Scale</label><select onchange="S.scale.type=this.value;R()">${Object.keys(SC).map(k=>`<option ${k==C.type?'selected':''}>${k}</option>`).join('')}</select></div><div class="row">${chip('Note names',C.lab=='note',"S.scale.lab='note';R()")}${chip('Degrees',C.lab=='deg',"S.scale.lab='deg';R()")}${chip('No labels',C.lab=='none',"S.scale.lab='none';R()")}${chip('Highlight chord tones (1-3-5-7)',C.ct,'S.scale.ct^=1;R()')}</div>`;
+ const ct=iv.length==7?[0,2,4,6].map(i=>iv[i]):[];
+ draw((s,f,pc)=>{const d=(pc-C.root+12)%12;if(!iv.includes(d))return null;
+  const t=C.lab=='note'?nm(pc):C.lab=='deg'?INT[d]:'';
+  if(d==0)return{fill:'var(--acc)',t,r:14};
+  if(C.ct&&ct.length&&!ct.includes(d))return{fill:'var(--blue)',t,r:9,op:.35,fs:10};
+  return{fill:'var(--blue)',t,r:12}});
+ onPos=()=>{};
+ $('#extra').innerHTML=`<div class="tip">Orange = root. Pick one root, learn <b>one position</b> at a time, and connect it to the chord shapes you already know. For jazz, play the scale but <b>land on chord tones</b> (the bright dots) on strong beats. Try Dorian over minor 7 chords and Mixolydian over dominant 7 chords.</div>`}
+
+const CH={m7:[0,3,7,10],'7':[0,4,7,10],maj7:[0,4,7,11],m7b5:[0,3,6,10]};
+function prog(){const k=S.imp.key,p=S.imp.pr||'251',m=(r,q,sc,sr)=>({r:(k+r)%12,q,sc,sr:sr==null?undefined:(k+sr)%12});
+ if(p=='blues')return[0,5,0,0,5,5,0,0,7,5,0,7].map(r=>m(r,'7','Blues',0));
+ if(p=='min')return[m(2,'m7b5','Locrian'),m(7,'7','Mixolydian'),m(0,'m7','Natural minor'),m(0,'m7','Natural minor')];
+ return[m(2,'m7','Dorian'),m(7,'7','Mixolydian'),m(0,'maj7','Major'),m(0,'maj7','Major')]}
+let timer=null;
+function stopImp(){clearInterval(timer);timer=null;S.imp.run=0;S.imp.b=-1}
+function tick(){const I=S.imp,P=prog();I.b++;const bar=Math.floor(I.b/4)%P.length,bt=I.b%4,c=P[bar];
+ tone(bt==0?96:84,.06,'square',.06);
+ if(bt==0||bt==2){let m=36+c.r;if(m<40)m+=12;tone(bt==0?m:m+7,.9,'sine',.4)}
+ R()}
+function vImp(){const I=S.imp,P=prog();flats=[5,10,3,8,1,6].includes(I.key);
+ const bar=I.b<0?-1:Math.floor(I.b/4)%P.length,c=P[Math.max(bar,0)],bt=I.b<0?-1:I.b%4;
+ $('#ctl').innerHTML=`<div class="row"><label>Key</label>${rootSel('imp',"stopImp();S.imp.key=+this.value;R()")}<label>Tempo</label><select onchange="S.imp.bpm=+this.value;if(S.imp.run){stopImp();toggleImp()}">${[60,75,90,110,130].map(b=>`<option ${b==I.bpm?'selected':''}>${b}</option>`).join('')}</select>${chip(I.run?'■ Stop':'▶ Play backing',I.run,'toggleImp()')}</div><div class="row">${chip('Note names',I.lab=='note',"S.imp.lab='note';R()")}${chip('Intervals',I.lab=='deg',"S.imp.lab='deg';R()")}${chip('Feel mode: hide fretboard',I.feel,'S.imp.feel^=1;R()')}<select onchange="stopImp();S.imp.pr=this.value;R()"><option value="251" ${I.pr!='blues'&&I.pr!='min'?'selected':''}>ii–V–I</option><option value="blues" ${I.pr=='blues'?'selected':''}>12-bar blues</option><option value="min" ${I.pr=='min'?'selected':''}>Minor ii–V–i</option></select></div>`;
+ const cn=x=>nm(x.r)+x.q;
+ $('#extra').innerHTML=`<div class="chords">${P.map((x,i)=>`<div class="${i==bar?'cur':''}">${cn(x)}<div style="font-weight:400;font-size:12px;color:var(--mut)">${x.sc}</div></div>`).join('')}</div><div class="beats">${[0,1,2,3].map(i=>`<i class="${i==bt?'b':''}"></i>`).join('')}</div>${impStat()}<div class="tip">Orange dots = <b>3rd and 7th</b> (guide tones: the notes that define the chord). Blue = other chord tones. Small rings = the rest of the scale (${c.sc}). Hit Play, then try ending phrases on orange dots, and notice how the 7th of one chord moves a half step to the 3rd of the next.</div>`;
+ const tones=CH[c.q].map(d=>(c.r+d)%12),sc=SC[c.sc].map(d=>((c.sr??c.r)+d)%12);
+ draw((s,f,pc)=>{const d=(pc-c.r+12)%12,t=I.lab=='note'?nm(pc):INT[d];
+  if(tones.includes(pc)){const g=d==CH[c.q][1]||d==CH[c.q][3];return{fill:g?'var(--acc)':'var(--blue)',t,r:g?14:12}}
+  if(sc.includes(pc))return{stroke:'var(--blue)',r:8,t:'',op:.55};return null});
+ onPos=()=>{}}
+function go(t){stopImp();if(String(t).startsWith('today:')){P.sel=+t.slice(6);saveStats();S.tab='today';startSes();return}S.tab=t;if(t=='quiz')newQ();R()}
+const MAJ=[0,2,4,5,7,9,11];let EA={mode:'deg',q:null,ans:null,ok:0,tot:0};
+function newE(){EA.ans=null;if(EA.mode=='deg'){const r=52+Math.floor(Math.random()*12),i=Math.floor(Math.random()*7);EA.q={root:r,i,m:r+MAJ[i]}}else{const s=Math.floor(Math.random()*6),f=Math.floor(Math.random()*8);EA.q={root:40,m:MID[s]+f}}setTimeout(playE,150)}
+function playE(){const q=EA.q;if(!q)return;tone(q.root,1.1,'sine',.3);setTimeout(()=>tone(q.m,1.5,'triangle',.3),900)}
+function ansE(ok){EA.tot++;if(ok)EA.ok++;EA.ans={ok};R()}
+function vEar(){if(!EA.q)newE();const q=EA.q,a=EA.ans,d=EA.mode=='deg';flats=false;
+ $('#ctl').innerHTML=`<div class="row">${chip('Scale degree by ear',d,"EA.mode='deg';newE();R()")}${chip('Match it on your guitar',!d,"EA.mode='neck';newE();R()")}${chip('🔊 Replay',false,'playE()')}</div>`;
+ if(d){draw((s,f,pc)=>!a?null:pc==q.m%12?{fill:'var(--grn)',t:nm(pc),r:13}:pc==q.root%12?{fill:'var(--acc)',t:nm(pc),r:10,op:.8}:null);onPos=()=>{}}
+ else{draw((s,f,pc)=>(s==5&&f==0)?{fill:'var(--acc)',t:'E',r:13}:(a&&MID[s]+f==q.m)?{fill:'var(--grn)',t:nm(pc),r:13}:null);onPos=(s,f)=>{if(!EA.ans)ansE(MID[s]+f==q.m)}}
+ const fb=a?(a.ok?'Correct!':d?'It was degree '+(q.i+1)+' ('+nm(q.m%12)+')':'Not that spot. Correct position(s) shown in green.'):'';
+ $('#extra').innerHTML=(d?`<div class="big">Which scale degree is the second note?</div><div class="btns">${[1,2,3,4,5,6,7].map(i=>`<button ${a?'disabled':''} onclick="ansE(${i-1}==EA.q.i)">${i}</button>`).join('')}</div>`:`<div class="big">Hear the open low E (orange), then a mystery note. Find it on your guitar, then tap where you played it.</div>`)+`<div class="fb" style="color:var(--${a?(a.ok?'grn':'red'):'mut'})">${fb}</div>${a?chip('Next →',true,'newE();R()'):''}<div class="row"><label>Score ${EA.ok}/${EA.tot}</label></div><div class="tip">The first note is home (degree 1). Sing the second note before you answer, then find it on your guitar. Degrees 1, 5 and 3 are easiest to hear first, then 4, 6, 2, 7.</div>`}
+const SHP=[['C','x32010',0,'maj'],['A','x02220',9,'maj'],['G','320003',7,'maj'],['E','022100',4,'maj'],['D','xx0232',2,'maj'],['Am','x02210',9,'m'],['Em','022000',4,'m'],['Dm','xx0231',2,'m'],['G7','320001',7,'7'],['C7','x32310',0,'7'],['E7','020100',4,'7'],['A7','x02020',9,'7'],['D7','xx0212',2,'7'],['B7','x21202',11,'7'],['Cmaj7','x32000',0,'maj7'],['Fmaj7','xx3210',5,'maj7'],['Gmaj7','320002',7,'maj7'],['Am7','x02010',9,'m7'],['Em7','020000',4,'m7'],['Dm7','xx0211',2,'m7']];
+const PS={maj:'Major',maj7:'Major','7':'Mixolydian',m:'Dorian',m7:'Dorian'};S.shp={i:0,lab:'deg',ov:1};
+function vShapes(){const C=S.shp,[n,fr,r,q]=SHP[C.i];flats=[5,10,3,8,1,6].includes(r);
+ $('#ctl').innerHTML=`<div class="row"><label>Chord</label><select onchange="S.shp.i=+this.value;R()">${SHP.map((x,i)=>`<option value="${i}" ${i==C.i?'selected':''}>${x[0]}</option>`).join('')}</select>${chip('Intervals',C.lab=='deg',"S.shp.lab='deg';R()")}${chip('Note names',C.lab=='note',"S.shp.lab='note';R()")}${chip('Show scale around shape',C.ov,'S.shp.ov^=1;R()')}</div>`;
+ const pos={};[...fr].forEach((c,i)=>{pos[5-i]=c=='x'?-1:+c});const sc=SC[PS[q]].map(d=>(r+d)%12);
+ draw((s,f,pc)=>{if(pos[s]<0&&f==0)return{t:'×',tc:'var(--mut)',fs:18,r:.1};
+ if(pos[s]==f)return{fill:pc==r?'var(--acc)':'var(--blue)',t:C.lab=='deg'?INT[(pc-r+12)%12]:nm(pc),r:13};
+ if(C.ov&&sc.includes(pc))return{stroke:'var(--blue)',r:8,op:.5};return null});onPos=()=>{};
+ $('#extra').innerHTML=`<div class="tip"><b>${n}</b>: orange = root, blue = other notes in the shape, rings = the ${PS[q]} scale around it. Play the shape, then walk to the nearest rings and back. Shape notes sound inside; ring notes add color. Tap the intervals to see which finger is the 3rd or 7th.</div>`}
+const LS=[['Phase 1: Learn the notes',[['n1','Stage 1 session: E and A strings','Open a session and play each note on your real guitar. Need a refresher? Use the Learn tab first.','today:0'],['n2','Build speed on E and A','Repeat sessions (and Retry missed spots) until E and A are mostly green on the mastery map.','today:0'],['n3','Clear stage 1','Reach 90% mastery and a 90%+ session on stage 1.','today:0'],['n4','Octave shapes','Tap an E on the low E string, then find the E two strings up (D string, fret 2) and on the high e. Repeat for A and D.','learn'],['n5','Stage 2 session: add D and G','Same routine with four strings. Use the hint for octave shapes only when stuck.','today:1'],['n6','Stage 3 session: all six strings','Now include the B and high e strings.','today:2'],['n7','Master all six strings','Repeat until the whole natural-note neck is green.','today:2'],['n8','Stage 4 session: sharps and flats','Type G# or Bb on a keyboard, or use the buttons.','today:3'],['n9','Name notes on your guitar','Fret random spots on your real guitar and name the note before checking.','learn']]],
+['Phase 2: Scales and chord shapes',[['s1','Major scale','Scales tab: C Major, degrees view. Play it up and down from a root on the low E string.','scale'],['s2','See your chords','Shapes tab: open C, G, D, Am. Find each root, 3rd and 5th, and the scale rings around it.','shapes'],['s3','Chord tones in the scale','Highlight chord tones and play only 1-3-5-7 up and down.','scale'],['s4','Three keys','Repeat the major scale in G and D.','scale']]],
+['Phase 3: Pentatonic and blues',[['b1','Minor pentatonic box','A minor pentatonic around fret 5. Play slowly, root to root.','scale'],['b2','Add the blue note','Switch to Blues scale in A and listen for the b5.','scale'],['b3','12-bar blues loop','Improv tab, 12-bar blues in A at 60 bpm. Use 2 or 3 notes per chord and leave space.','imp'],['b4','Land on chord tones','End phrases on the orange 3rds and 7ths as chords change.','imp'],['b5','Feel mode','Hide the fretboard and play a full chorus by ear. Peek only when stuck.','imp']]],
+['Phase 4: Ear training',[['e1','Degrees by ear','Ear tab: reach 80% over 20 questions.','ear'],['e2','Match it on your guitar','Find the mystery note on your real guitar before tapping.','ear'],['e3','Sing then play','Hum a short phrase over the backing track, then find it on the neck.','imp']]],
+['Phase 5: Jazz',[['j1','ii–V–I in C: chord tones only','Improv tab, ii–V–I. Play only the highlighted chord tones.','imp'],['j2','Guide tones','Connect the 7th of Dm7 to the 3rd of G7, then to the 3rd of Cmaj7. Hear the half-step motion.','imp'],['j3','Add the scales','Fill in between chord tones with Dorian, Mixolydian and Major rings.','imp'],['j4','Other keys','Repeat in F and Bb.','imp'],['j5','Minor ii–V–i','Switch the progression to minor and use the Locrian and natural minor rings.','imp'],['j6','Play a standard','Pick a standard, play the melody fingerstyle, then improvise over the changes.','shapes']]]];
+let done=P.done;
+function tg(id){done[id]=!done[id];saveStats();R()}
+function vPlan(){let t=0,n=0;const h=LS.map(([p,it])=>{const d=it.filter(i=>done[i[0]]).length;t+=it.length;n+=d;return `<h3>${p} · ${d}/${it.length}</h3>`+it.map(i=>`<div class="ls"><input type="checkbox" ${done[i[0]]?'checked':''} onchange="tg('${i[0]}')"><div><b>${i[1]}</b><div class="mut">${i[2]}</div></div><button onclick="go('${i[3]}')">Open</button></div>`).join('')}).join('');
+ $('#ctl').innerHTML=`<div class="big">Progress: ${n} of ${t} lessons</div><progress max="${t}" value="${n}"></progress><div class="row">${chip('▶ Go to session',true,"go('today')")}<span class="mut">Sessions live on the Today tab. Lessons with Open start one for you.</span></div>`;$('#extra').innerHTML=h}
+/* ===== mic, progress, sync, today ===== */
+const MIC={on:false,pr:0,sil:0,cnt:0,cand:null,last:null,msg:''};
+function pitch(b,sr,r){if(r<.012)return -1;const n=b.length,mn=Math.floor(sr/700),mx=Math.floor(sr/70),c=new Float32Array(mx+2);let c0=0;for(let i=0;i<n;i++)c0+=b[i]*b[i];
+ for(let l=mn-1;l<=mx+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=b[i]*b[i+l];c[l]=s}
+ let l=mn;while(l<mx&&c[l]>c[l+1])l++;let bl=l;for(;l<=mx;l++)if(c[l]>c[bl])bl=l;
+ if(c[bl]<.45*c0)return -1;
+ for(const k of[2,3,4]){const t=Math.round(bl/k);if(t<mn)break;let q=t;for(let j=t-2;j<=t+2;j++)if(j>=mn&&c[j]>c[q])q=j;if(c[q]>.88*c[bl]&&c[q]>c[q-1]&&c[q]>c[q+1])bl=q}
+ const a=c[bl-1],m=c[bl],d=c[bl+1],den=a-2*m+d;return sr/(bl+(den?(a-d)/(2*den):0))}
+function micLoop(){if(!MIC.on)return;const b=MIC.buf;MIC.an.getFloatTimeDomainData(b);let r=0;for(let i=0;i<b.length;i++)r+=b[i]*b[i];r=Math.sqrt(r/b.length);
+ if(r>MIC.pr*1.8&&r>.03){MIC.last=null;MIC.cnt=0}MIC.pr=r;
+ const f=Date.now()<deaf?-1:pitch(b,ac.sampleRate,r);
+ if(f<0){if(++MIC.sil>4){MIC.last=null;MIC.cand=null;MIC.cnt=0}return}
+ MIC.sil=0;const mm=69+12*Math.log2(f/A4),m=Math.round(mm);
+ if(Math.abs(mm-m)>.4){MIC.cnt=0;return}
+ if(m==MIC.cand)MIC.cnt++;else{MIC.cand=m;MIC.cnt=1}
+ if(MIC.cnt==3&&m!=MIC.last){MIC.last=m;routeMic(m)}}
+async function micStart(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();await ac.resume();MIC.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const src=ac.createMediaStreamSource(MIC.st);MIC.an=ac.createAnalyser();MIC.an.fftSize=4096;src.connect(MIC.an);MIC.buf=new Float32Array(4096);MIC.on=true;MIC.iv=setInterval(micLoop,60);return true}catch(e){return false}}
+function micStop(){MIC.on=false;clearInterval(MIC.iv);MIC.st&&MIC.st.getTracks().forEach(t=>t.stop())}
+async function micToggle(){if(MIC.on)micStop();else{const ok=await micStart();MIC.msg=ok?'':'Mic blocked: allow microphone access for this site (needs https)'}
+ $('#micb').textContent=MIC.on?'🎤 Mic on':'🎤 Mic off';$('#micb').className=MIC.on?'on':'';R()}
+function routeMic(m){MIC.msg='Heard '+nm(m%12);const t=S.tab;
+ if(t=='today'&&SE&&SE.q&&!SE.ans&&SE.q.type=='find'){const q=SE.q,lo=MID[q.s];
+  if(m>=lo&&m<=lo+12&&m%12==q.pc)sesAns(true,'mic');
+  else{MIC.msg+=m%12==q.pc?' (right note, wrong octave: use the '+SN[q.s]+' string)':' (not it yet, keep looking)';SE.combo=0;R()}}
+ else if(t=='learn'&&S.learn.listen){S.learn.sel=m%12;R()}
+ else if(t=='ear'&&EA.mode=='neck'&&EA.q&&!EA.ans){if(m==EA.q.m)ansE(true)}
+ else if(t=='imp')impJudge(m)}
+/* improv mic feedback */
+let IM={chord:0,scale:0,out:0,txt:''};
+function resetIM(){IM={chord:0,scale:0,out:0,txt:''};R()}
+function addXP(n){P.xp+=n;saveStats()}
+function impJudge(m){const I=S.imp,Q=prog(),c=Q[I.b<0?0:Math.floor(I.b/4)%Q.length],pc=m%12;
+ const tones=CH[c.q].map(d=>(c.r+d)%12),sc=SC[c.sc].map(d=>((c.sr??c.r)+d)%12);
+ const k=tones.includes(pc)?'chord':sc.includes(pc)?'scale':'out';IM[k]++;
+ IM.txt=nm(pc)+': '+({chord:'chord tone ✓',scale:'scale note',out:'outside, resolve it!'})[k];if(k=='chord')addXP(2);
+ const n=IM.chord+IM.scale+IM.out;if(n>=30&&IM.chord/n>=.5&&!P.badges.includes('ct')){award('ct');IM.txt+=' 🏅 Chord-tone hunter badge!';saveStats()}R()}
+function impStat(){const n=IM.chord+IM.scale+IM.out;if(!n)return`<div class="mut" style="margin-top:8px">${MIC.on?'🎤 Play along and I will tell you when you land on chord tones.':'Turn on 🎤 Mic and I will track whether you land on chord tones (use headphones for the backing track).'}</div>`;
+ const p=x=>Math.round(100*x/n);return`<div class="big">${IM.txt}</div><div class="mut">Chord tones ${p(IM.chord)}% · other scale ${p(IM.scale)}% · outside ${p(IM.out)}% (${n} notes) ${chip('Reset',false,'resetIM()')}</div>`}
+/* GitHub sync */
+const ghcfg=()=>{try{return JSON.parse(localStorage.getItem('fbgh')||'null')}catch(e){return null}};
+let ghSha=null,ghMsg='',pushT,ghRetry=0;
+const ghUrl=c=>`https://api.github.com/repos/${c.repo}/contents/fretboard-progress.json`,ghH=c=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'});
+async function ghSync(){const c=ghcfg();if(!c)return;try{ghMsg='Syncing…';const r=await fetch(ghUrl(c),{headers:ghH(c)});
+ if(r.status==404){ghSha=null;await ghPush()}
+ else if(r.ok){const j=await r.json();ghSha=j.sha;const rem=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
+  if((rem.t||0)>(P.t||0)){Object.assign(P,rem);stats=P.stats=P.stats||{};done=P.done=P.done||{};P.badges=P.badges||[];try{localStorage.setItem('fbP',JSON.stringify(P))}catch(e){}ghMsg='Loaded newer progress from GitHub ✓'}else await ghPush()}
+ else ghMsg='GitHub error '+r.status+' (check repo name and token)'}catch(e){ghMsg='Sync failed: '+e.message}R()}
+async function ghPush(){const c=ghcfg();if(!c)return;try{const body={message:'progress',content:btoa(unescape(encodeURIComponent(JSON.stringify(P))))};if(ghSha)body.sha=ghSha;
+ const r=await fetch(ghUrl(c),{method:'PUT',headers:ghH(c),body:JSON.stringify(body)});
+ if(r.ok){ghSha=(await r.json()).content.sha;ghRetry=0;ghMsg='Saved to GitHub ✓ '+new Date().toLocaleTimeString()}
+ else if((r.status==409||r.status==422)&&!ghRetry){ghRetry=1;ghSha=null;setTimeout(ghSync,500)}else ghMsg='GitHub error '+r.status}catch(e){ghMsg='Push failed: '+e.message}}
+function ghSave(){const o=ghcfg()||{},repo=$('#ghrepo').value.trim(),tok=$('#ghtok').value.trim()||o.token;if(!repo||!tok){ghMsg='Enter repo and token';R();return}
+ try{localStorage.setItem('fbgh',JSON.stringify({repo,token:tok}))}catch(e){}ghSha=null;ghSync()}
+function ghOff(){try{localStorage.removeItem('fbgh')}catch(e){}ghMsg='Disconnected';R()}
+/* gamified daily session */
+const STG=[{n:'E and A strings',str:[4,5],nat:1,ids:['n1','n2','n3']},{n:'Add D and G strings',str:[2,3,4,5],nat:1,ids:['n4','n5']},{n:'All six strings',str:[0,1,2,3,4,5],nat:1,ids:['n6','n7']},{n:'Sharps and flats',str:[0,1,2,3,4,5],nat:0,ids:['n8']}];
+const BD=[['first','First session'],['s3','3-day streak'],['s7','7-day streak'],['c100','100 correct'],['perf','Perfect session'],['mic10','Mic: 10 notes'],['st0','Stage 1 cleared'],['st1','Stage 2 cleared'],['st2','Stage 3 cleared'],['st3','Stage 4 cleared'],['ct','Chord-tone hunter']];
+let SE=null,NEWB=[];const stg=()=>STG[Math.min(P.sel==null?P.stage:Math.min(P.sel,P.stage),STG.length-1)];
+function award(id){if(!P.badges.includes(id)){P.badges.push(id);NEWB.push(id)}}
+function startSes(len,opt){opt=opt||{};SE=Object.assign({i:0,ok:0,combo:0,xp:0,total:len||P.len||20,miss:[]},opt);if(SE.timed)SE.end=Date.now()+SE.timed*1000;NEWB=[];try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}nextQ()}
+function nextQ(){if(SE.i>=SE.total)return endSes();const g=stg();let c=[];
+ for(const s of g.str)for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!g.nat||NAT.includes(pc)){const n=P.pm[s+'-'+f]||0;c.push({s,f,pc,w:weight(pc)*(n>=3?.3:4-n)})}}
+ if(SE.pool){const f2=c.filter(x=>SE.pool.includes(x.s+'-'+x.f));if(f2.length)c=f2}let t=c.reduce((a,x)=>a+x.w,0)*Math.random(),q=c[c.length-1];for(const x of c){t-=x.w;if(t<=0){q=x;break}}
+ SE.q={...q,type:Math.random()<.65?'find':'name'};SE.ans=null;SE.hint=0;SE.t0=Date.now();R()}
+function sesAns(ok,how){const q=SE.q;if(SE.ans)return;const dt=Date.now()-SE.t0,fast=ok&&dt<=(q.type=='find'?6000:3000)&&!SE.hint,pk=q.s+'-'+q.f;P.pm[pk]=!ok?0:fast?(P.pm[pk]||0)+1:(P.pm[pk]||0);SE.ans={ok,dt,fast};SE.i++;stats[q.pc]=stats[q.pc]||[0,0];P.total++;
+ if(ok){SE.ok++;SE.combo++;P.correct++;stats[q.pc][0]++;const x=Math.round(10*(1+Math.min(SE.combo-1,4)*.25)*(SE.hint?.5:1))+(fast?5:0);SE.xp+=x;P.xp+=x;if(how=='mic'){P.mic++;if(P.mic>=10)award('mic10')}}
+ else{SE.combo=0;stats[q.pc][1]++;SE.miss.push(q.s+'-'+q.f)}
+ saveStats();tone(MID[q.s]+q.f,.9);R();if(ok||SE.timed)setTimeout(()=>{if(SE&&SE.q===q&&!SE.done)nextQ()},ok?(SE.timed?350:800):900)}
+function endSes(){if(SE.done)return;if(SE.timed)SE.total=Math.max(SE.i,1);LASTMISS=SE.miss||[];const acc=SE.ok/SE.total,td=new Date().toLocaleDateString('en-CA');SE.done=1;SE.q=null;
+ if(P.last!=td){const y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');P.streak=P.last==y?(P.streak||0)+1:1;P.last=td;P.xp+=20;SE.xp+=20;SE.bonus=1}
+ award('first');if(P.streak>=3)award('s3');if(P.streak>=7)award('s7');if(P.correct>=100)award('c100');if(acc==1)award('perf');
+ SE.adv=0;if(SE.timed&&SE.ok>(P.hs||0)){P.hs=SE.ok;SE.hs=1}(P.hist=P.hist||[]).push({d:td,s:STG.indexOf(stg())+1,a:Math.round(acc*100),n:SE.total,t:SE.timed?1:0});P.hist=P.hist.slice(-30);if(!SE.timed&&!SE.pool&&acc>=.9&&mastery(stg()).p>=.9&&(P.sel==null||P.sel>=P.stage)){stg().ids.forEach(id=>done[id]=1);award('st'+Math.min(P.stage,3));if(P.stage<STG.length-1){P.stage++;P.sel=null;SE.adv=1}}
+ saveStats();R()}
+function vSes(){const q=SE.q,a=SE.ans,g=stg();flats=false;
+ $('#ctl').innerHTML=`<div class="row"><b>${SE.timed?'Speed round':'Question '+Math.min(a?SE.i:SE.i+1,SE.total)+'/'+SE.total}</b><label>combo ×${SE.combo} · +${SE.xp} XP${SE.timed?' · ⏱ <span id="tm">'+Math.max(0,Math.ceil((SE.end-Date.now())/1000))+'</span>s':''}</label>${chip('← Back to Today',false,'SE=null;R()')}</div><progress max="${SE.timed?SE.timed:SE.total}" value="${SE.timed?Math.max(0,(SE.end-Date.now())/1000):SE.i}"></progress>`;
+ const ring=(s,pc)=>SE.hint&&!a&&pc==q.pc&&g.str.includes(s);
+ if(q.type=='find'){draw((s,f,pc)=>a?((s==q.s&&pc==q.pc)?{fill:'var(--grn)',t:nm(pc),r:13}:null):(ring(s,pc)&&s!=q.s?{stroke:'var(--acc)',r:10,op:.7}:null));onPos=(s,f)=>{if(!SE.ans)sesAns(s==q.s&&pcAt(s,f)==q.pc,'tap')}}
+ else{draw((s,f,pc)=>(s==q.s&&f==q.f)?{fill:a?(a.ok?'var(--grn)':'var(--red)'):'var(--acc)',r:15,t:a?nm(pc):'?',fs:13}:(ring(s,pc)?{stroke:'var(--acc)',r:10,op:.7}:null));onPos=()=>{}}
+ const pcs=g.nat?NAT:[0,1,2,3,4,5,6,7,8,9,10,11];
+ let h=q.type=='find'?`<div class="big">Play <span style="color:var(--acc)">${nm(q.pc)}</span> on the <span style="color:var(--acc)">${SN[q.s]}</span> string</div><div class="mut">${MIC.on?'🎤 Listening… play it on your real guitar':'Play it on your guitar, then tap the spot (or turn on 🎤 Mic and just play)'}</div>`:`<div class="big">What note is the orange dot?</div><div class="mut">⌨️ Type the letter (C D E F G A B). Sharps and flats: G# or Bb. Enter = next.</div><div class="btns">${pcs.map(p=>`<button ${a?'disabled':''} onclick="sesAns(${p}==SE.q.pc,'btn')">${NAT.includes(p)?SH[p]:SH[p]+'/'+FL[p]}</button>`).join('')}</div>`;
+ h+=`<div class="fb" style="color:var(--${a?(a.ok?'grn':'red'):'mut'})">${a?(a.ok?'✓ '+(a.dt/1000).toFixed(1)+'s'+(a.fast?' ⚡ fast, counts toward mastery':' (a bit slow: speed up to build mastery)'):'It was '+nm(q.pc)+(q.type=='find'?' (shown in green)':'')):(MIC.msg||'')}</div><div class="row">`;
+ if(!a){h+=chip(SE.hint?'💡 Hint on':'💡 Hint (half XP)',SE.hint,'SE.hint=1;R()');if(q.type=='find')h+=chip('Show me',false,"sesAns(false,'skip')")}
+ else if(!a.ok)h+=chip('Next →',true,'nextQ()');
+ $('#extra').innerHTML=h+'</div>'}
+function vToday(){if(SE&&SE.q&&!SE.done)return vSes();
+ const lv=Math.floor(P.xp/150)+1,g=stg(),c=ghcfg()||{},M=mastery(g);
+ $('#ctl').innerHTML=`<div class="big">Level ${lv} · ${P.xp} XP · 🔥 ${P.streak||0} day streak</div><progress max="150" value="${P.xp%150}"></progress>`;let h='';drawMap(g);
+ if(SE&&SE.done){const pct=Math.round(100*SE.ok/SE.total);h+=`<div class="big">${SE.ok}/${SE.total} correct (${pct}%) · +${SE.xp} XP${SE.bonus?' incl. daily bonus':''}</div>${SE.hs?'<div class="tip">🏆 New speed-round record!</div>':SE.timed?'<div class="mut">Record: '+P.hs+'</div>':''}${SE.miss&&SE.miss.length?'<div class="mut">Missed: '+[...new Set(SE.miss)].map(k=>{const [a,b]=k.split('-');return nm(pcAt(+a,+b))+' ('+SN[a]+' string, fret '+b+')'}).join(', ')+'</div>':''}`+(SE.adv?`<div class="tip">🎉 Stage cleared! Now on stage ${P.stage+1}: ${stg().n}.</div>`:(mastery(stg()).p>=.9&&pct>=90)?`<div class="tip">🏆 Final stage cleared!</div>`:`<div class="tip">Not there yet. To move up: 90% of the spots on the map turn green (3 fast, correct answers in a row each) and a 90%+ session. Slow or missed spots come back more often.</div>`)+NEWB.map(id=>`<span class="bd on">🏅 ${(BD.find(b=>b[0]==id)||[0,id])[1]}</span>`).join('')}
+ h+=`<div class="tip"><b>Practicing stage ${STG.indexOf(g)+1} of ${STG.length}: ${g.n}</b><br>Mastery: <b>${M.m}/${M.t}</b> spots (${Math.round(M.p*100)}%). Green = 3 fast, correct answers in a row (under 3s to name, 6s to find). Red = not yet seen or missed, orange = in progress. Level up at 90% mastery plus a 90%+ session. Sessions are 20 prompts: play each note on your real guitar (the mic checks it) or tap it. ⌨️ On a computer, type the letter to answer.</div><div class="row"><label>Stage</label>${STG.map((x,i)=>i<=P.stage?chip(i+1,STG.indexOf(g)==i,'P.sel='+i+';saveStats();R()'):'').join('')}<label>Length</label>${[10,20,40].map(n=>chip(n,(P.len||20)==n,'P.len='+n+';saveStats();R()')).join('')}</div><div class="row">${chip(SE&&SE.done?'▶ Repeat session':'▶ Start session',true,'startSes()')}${chip('⚡ Speed round (60s)',false,'startSes(9999,{timed:60})')}${LASTMISS.length?chip('🔁 Retry '+LASTMISS.length+' missed spots',false,'startSes(Math.min(20,LASTMISS.length*2),{pool:LASTMISS.slice()})'):''}</div>`;
+ const nx=LS.flatMap(p=>p[1]).find(i=>!done[i[0]]);
+ if(nx)h+=`<h3>Next lesson</h3><div class="ls"><div><b>${nx[1]}</b><div class="mut">${nx[2]}</div></div><button onclick="go('${nx[3]}')">Open</button></div>`;
+ h+=`<h3>Recent sessions (bar height = accuracy) · speed record ${P.hs||0}</h3><div style="height:56px;display:flex;align-items:flex-end;gap:3px">${(P.hist||[]).slice(-14).map(x=>`<span title="${x.d} stage ${x.s}${x.t?' speed round':''}: ${x.a}%" style="width:18px;height:${Math.max(4,x.a*.5)}px;background:var(--${x.a>=90?'grn':x.a>=70?'blue':'red'})"></span>`).join('')||'<span class="mut">none yet</span>'}</div>`;h+=`<h3>Badges</h3>`+BD.map(b=>`<span class="bd ${P.badges.includes(b[0])?'on':''}">${b[1]}</span>`).join('');
+ h+=`<details style="margin-top:16px"><summary>☁️ Sync across devices (GitHub)</summary><div class="mut" style="margin:8px 0">Make a private repo, then a fine-grained token limited to that repo with Contents: read and write. Progress saves to fretboard-progress.json there. The token stays on this device only, so enter it once per device.</div><input id="ghrepo" placeholder="username/repo" value="${c.repo||''}"><br><br><input id="ghtok" type="password" placeholder="${c.token?'token saved (leave blank to keep)':'fine-grained token'}"><div class="row">${chip('Save and sync',true,'ghSave()')}${chip('Sync now',false,'ghSync()')}${chip('Disconnect',false,'ghOff()')}</div><div class="mut">${ghMsg}</div></details>`;
+ $('#extra').innerHTML=h}
+/* ===== mastery + keyboard ===== */
+function stagePos(g){const r=[];for(const s of g.str)for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!g.nat||NAT.includes(pc))r.push(s+'-'+f)}return r}
+function mastery(g){const a=stagePos(g),m=a.filter(k=>(P.pm[k]||0)>=3).length;return{m,t:a.length,p:m/a.length}}
+function drawMap(g){draw((s,f,pc)=>{if(!g.str.includes(s)||(g.nat&&!NAT.includes(pc)))return null;const n=P.pm[s+'-'+f]||0;return{fill:n>=3?'var(--grn)':n>0?'#e0a030':'var(--red)',r:9,op:.85}});onPos=()=>{}}
+const KL={c:0,d:2,e:4,f:5,g:7,a:9,b:11};let KP=null,KT;
+function kbCtx(){if(S.tab=='today'&&SE&&SE.q&&!SE.ans&&SE.q.type=='name')return{nat:stg().nat,f:p=>sesAns(p==SE.q.pc,'key')};
+ if(S.tab=='quiz'&&S.quiz.q&&S.quiz.mode=='name'&&!S.quiz.ans)return{nat:S.quiz.nat,f:p=>answer(p==S.quiz.q.pc)};return null}
+function kbCommit(){clearTimeout(KT);const c=kbCtx(),p=KP;KP=null;if(p!==null&&c)c.f(p)}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ const k=e.key.toLowerCase();
+ if(k=='enter'||k==' '){
+  if(S.tab=='today'&&SE&&SE.ans&&!SE.ans.ok){e.preventDefault();nextQ()}
+  else if(S.tab=='quiz'&&S.quiz.ans&&!S.quiz.ans.ok){e.preventDefault();newQ();R()}
+  else if(S.tab=='today'&&(!SE||SE.done)){e.preventDefault();startSes()}
+  return}
+ let c=kbCtx();if(!c)return;
+ if(KP!==null&&(k=='#'||k=='s'||k=='b')){e.preventDefault();KP=(KP+(k=='b'?11:1))%12;kbCommit();return}
+ if(KP!==null){kbCommit();c=kbCtx();if(!c)return}
+ if(k in KL){e.preventDefault();if(c.nat)c.f(KL[k]);else{KP=KL[k];KT=setTimeout(kbCommit,450)}}});
+/* ===== session extras ===== */
+let LASTMISS=[];
+setInterval(()=>{if(SE&&SE.timed&&!SE.done&&SE.q){const left=Math.ceil((SE.end-Date.now())/1000);if(left<=0)endSes();else{const e=$('#tm');if(e)e.textContent=left;const p=$('#ctl progress');if(p)p.value=left}}},250);
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=='?'&&S.tab=='today'&&SE&&SE.q&&!SE.ans){SE.hint=1;R()}});
+function toggleImp(){const I=S.imp;if(I.run){stopImp();R();return}
+ I.run=1;I.b=-1;tick();timer=setInterval(tick,60000/I.bpm)}
+R();
+if(ghcfg())ghSync();
+</script></main></body></html>

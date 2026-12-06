@@ -1,10 +1,18 @@
 [
   {
+  "version": "2",
+  "date": "2026-12-06",
+  "notes": [
+    "Improved lesson plan requiring mastery rather than beginner levels to move up",
+    "Computer keyboard integrated into answering"
+    ]
+  },
+  {
   "version": "1",
   "date": "2026-12-06",
   "notes": [
     "First creation of fretboard Web App"
-  ]
+    ]
   }
 
 ]

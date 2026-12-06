@@ -47,7 +47,7 @@ const S={tab:'today',
  imp:{key:0,run:0,b:-1,bpm:90,lab:'note'}};
 const PD={xp:0,streak:0,last:'',stage:0,correct:0,total:0,mic:0,stats:{},done:{},badges:[],t:0};
 let P=Object.assign({},PD);try{Object.assign(P,JSON.parse(localStorage.getItem('fbP')||'{}'))}catch(e){}
-let stats=P.stats;
+let stats=P.stats;P.pm=P.pm||{};
 const saveStats=()=>{P.stats=stats;P.done=done;P.t=Date.now();try{localStorage.setItem('fbP',JSON.stringify(P))}catch(e){}clearTimeout(pushT);if(ghcfg())pushT=setTimeout(ghPush,4000)};
 let A4=432,ac,deaf=0;function tone(m,dur=1,type='triangle',vol=.25){deaf=Date.now()+dur*900+150;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=A4*2**((m-69)/12);g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}catch(e){}}
 const pcAt=(s,f)=>(OPEN[s]+f)%12;
@@ -72,7 +72,7 @@ const rootSel=(k,f)=>`<select onchange="${f}">${SH.map((_,i)=>`<option value="${
 
 function R(){
  $('#tabs').innerHTML=[['today','Today'],['plan','Plan'],['learn','Learn'],['quiz','Quiz'],['ear','Ear'],['scale','Scales'],['shapes','Shapes'],['imp','Improv']].map(([k,l])=>chip(l,S.tab==k,`go('${k}')`)).join('');
- ({today:vToday,plan:vPlan,learn:vLearn,quiz:vQuiz,ear:vEar,scale:vScale,shapes:vShapes,imp:vImp})[S.tab]();$('.board').style.display=(S.tab=='plan'||(S.tab=='today'&&!(SE&&SE.q&&!SE.done)))?'none':'';$('.board').style.opacity=S.tab=='imp'&&S.imp.feel?.05:1}
+ ({today:vToday,plan:vPlan,learn:vLearn,quiz:vQuiz,ear:vEar,scale:vScale,shapes:vShapes,imp:vImp})[S.tab]();$('.board').style.display=S.tab=='plan'?'none':'';$('.board').style.opacity=S.tab=='imp'&&S.imp.feel?.05:1}
 
 function vLearn(){const L=S.learn;
  $('#ctl').innerHTML=`<div class="row"><label>Strings</label>${strChips('learn')}</div><div class="row">${chip('Naturals only',L.nat,'S.learn.nat^=1;R()')}${chip('Show labels',L.lab,'S.learn.lab^=1;R()')}${chip('Clear',false,'S.learn.sel=null;R()')}${chip('🎤 Show what I play',L.listen,'S.learn.listen^=1;if(S.learn.listen&&!MIC.on)micToggle();R()')}</div>`;
@@ -101,7 +101,7 @@ function vQuiz(){const Q=S.quiz,q=Q.q;
   draw((s,f,pc)=>(s==q.s&&f==q.f)?{fill:Q.ans?(Q.ans.ok?'var(--grn)':'var(--red)'):'var(--acc)',r:15,t:Q.ans?nm(pc):'?',fs:13}:null);
   onPos=()=>{};
   const pcs=Q.nat?NAT:[0,1,2,3,4,5,6,7,8,9,10,11];
-  $('#extra').innerHTML=`<div class="big">What note is this?</div><div class="btns">${pcs.map(p=>`<button ${Q.ans?'disabled':''} onclick="answer(${p}==S.quiz.q.pc)">${NAT.includes(p)?SH[p]:SH[p]+'/'+FL[p]}</button>`).join('')}</div><div class="fb" style="color:var(--${Q.ans?(Q.ans.ok?'grn':'red'):'mut'})">${Q.ans?(Q.ans.ok?'Correct!':'It was '+(NAT.includes(q.pc)?SH[q.pc]:SH[q.pc]+'/'+FL[q.pc])):''}</div>${nextBtn}${score}`}
+  $('#extra').innerHTML=`<div class="big">What note is this?</div><div class="mut">⌨️ Type the letter. Sharps and flats: G# or Bb. Enter = next.</div><div class="btns">${pcs.map(p=>`<button ${Q.ans?'disabled':''} onclick="answer(${p}==S.quiz.q.pc)">${NAT.includes(p)?SH[p]:SH[p]+'/'+FL[p]}</button>`).join('')}</div><div class="fb" style="color:var(--${Q.ans?(Q.ans.ok?'grn':'red'):'mut'})">${Q.ans?(Q.ans.ok?'Correct!':'It was '+(NAT.includes(q.pc)?SH[q.pc]:SH[q.pc]+'/'+FL[q.pc])):''}</div>${nextBtn}${score}`}
  else{
   draw((s,f,pc)=>{if(!Q.ans)return null;if(s==q.s&&pc==q.pc)return{fill:'var(--grn)',r:13,t:nm(pc)};return null});
   onPos=(s,f)=>{if(Q.ans)return;answer(s==q.s&&pcAt(s,f)==q.pc)};
@@ -227,19 +227,19 @@ const STG=[{n:'E and A strings',str:[4,5],nat:1,ids:['n1','n2','n3']},{n:'Add D 
 const BD=[['first','First session'],['s3','3-day streak'],['s7','7-day streak'],['c100','100 correct'],['perf','Perfect session'],['mic10','Mic: 10 notes'],['st0','Stage 1 cleared'],['st1','Stage 2 cleared'],['st2','Stage 3 cleared'],['st3','Stage 4 cleared'],['ct','Chord-tone hunter']];
 let SE=null,NEWB=[];const stg=()=>STG[Math.min(P.stage,STG.length-1)];
 function award(id){if(!P.badges.includes(id)){P.badges.push(id);NEWB.push(id)}}
-function startSes(){SE={i:0,ok:0,combo:0,xp:0,total:10};NEWB=[];nextQ()}
+function startSes(){SE={i:0,ok:0,combo:0,xp:0,total:20};NEWB=[];nextQ()}
 function nextQ(){if(SE.i>=SE.total)return endSes();const g=stg(),c=[];
- for(const s of g.str)for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!g.nat||NAT.includes(pc))c.push({s,f,pc,w:weight(pc)})}
+ for(const s of g.str)for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!g.nat||NAT.includes(pc)){const n=P.pm[s+'-'+f]||0;c.push({s,f,pc,w:weight(pc)*(n>=3?.3:4-n)})}}
  let t=c.reduce((a,x)=>a+x.w,0)*Math.random(),q=c[c.length-1];for(const x of c){t-=x.w;if(t<=0){q=x;break}}
- SE.q={...q,type:Math.random()<.65?'find':'name'};SE.ans=null;SE.hint=0;R()}
-function sesAns(ok,how){const q=SE.q;if(SE.ans)return;SE.ans={ok};SE.i++;stats[q.pc]=stats[q.pc]||[0,0];P.total++;
- if(ok){SE.ok++;SE.combo++;P.correct++;stats[q.pc][0]++;const x=Math.round(10*(1+Math.min(SE.combo-1,4)*.25)*(SE.hint?.5:1));SE.xp+=x;P.xp+=x;if(how=='mic'){P.mic++;if(P.mic>=10)award('mic10')}}
+ SE.q={...q,type:Math.random()<.65?'find':'name'};SE.ans=null;SE.hint=0;SE.t0=Date.now();R()}
+function sesAns(ok,how){const q=SE.q;if(SE.ans)return;const dt=Date.now()-SE.t0,fast=ok&&dt<=(q.type=='find'?6000:3000)&&!SE.hint,pk=q.s+'-'+q.f;P.pm[pk]=!ok?0:fast?(P.pm[pk]||0)+1:(P.pm[pk]||0);SE.ans={ok,dt,fast};SE.i++;stats[q.pc]=stats[q.pc]||[0,0];P.total++;
+ if(ok){SE.ok++;SE.combo++;P.correct++;stats[q.pc][0]++;const x=Math.round(10*(1+Math.min(SE.combo-1,4)*.25)*(SE.hint?.5:1))+(fast?5:0);SE.xp+=x;P.xp+=x;if(how=='mic'){P.mic++;if(P.mic>=10)award('mic10')}}
  else{SE.combo=0;stats[q.pc][1]++}
  saveStats();R();if(ok)setTimeout(()=>{if(SE&&SE.q===q)nextQ()},800)}
 function endSes(){const acc=SE.ok/SE.total,td=new Date().toLocaleDateString('en-CA');SE.done=1;SE.q=null;
  if(P.last!=td){const y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');P.streak=P.last==y?(P.streak||0)+1:1;P.last=td;P.xp+=20;SE.xp+=20;SE.bonus=1}
  award('first');if(P.streak>=3)award('s3');if(P.streak>=7)award('s7');if(P.correct>=100)award('c100');if(acc==1)award('perf');
- SE.adv=0;if(acc>=.85){stg().ids.forEach(id=>done[id]=1);award('st'+Math.min(P.stage,3));if(P.stage<STG.length-1){P.stage++;SE.adv=1}}
+ SE.adv=0;if(acc>=.9&&mastery(stg()).p>=.9){stg().ids.forEach(id=>done[id]=1);award('st'+Math.min(P.stage,3));if(P.stage<STG.length-1){P.stage++;SE.adv=1}}
  saveStats();R()}
 function vSes(){const q=SE.q,a=SE.ans,g=stg();flats=false;
  $('#ctl').innerHTML=`<div class="row"><b>Question ${Math.min(a?SE.i:SE.i+1,SE.total)}/${SE.total}</b><label>combo ×${SE.combo} · +${SE.xp} XP</label>${chip('✕ End',false,'SE=null;R()')}</div><progress max="${SE.total}" value="${SE.i}"></progress>`;
@@ -247,21 +247,40 @@ function vSes(){const q=SE.q,a=SE.ans,g=stg();flats=false;
  if(q.type=='find'){draw((s,f,pc)=>a?((s==q.s&&pc==q.pc)?{fill:'var(--grn)',t:nm(pc),r:13}:null):(ring(s,pc)&&s!=q.s?{stroke:'var(--acc)',r:10,op:.7}:null));onPos=(s,f)=>{if(!SE.ans)sesAns(s==q.s&&pcAt(s,f)==q.pc,'tap')}}
  else{draw((s,f,pc)=>(s==q.s&&f==q.f)?{fill:a?(a.ok?'var(--grn)':'var(--red)'):'var(--acc)',r:15,t:a?nm(pc):'?',fs:13}:(ring(s,pc)?{stroke:'var(--acc)',r:10,op:.7}:null));onPos=()=>{}}
  const pcs=g.nat?NAT:[0,1,2,3,4,5,6,7,8,9,10,11];
- let h=q.type=='find'?`<div class="big">Play <span style="color:var(--acc)">${nm(q.pc)}</span> on the <span style="color:var(--acc)">${SN[q.s]}</span> string</div><div class="mut">${MIC.on?'🎤 Listening… play it on your real guitar':'Play it on your guitar, then tap the spot (or turn on 🎤 Mic and just play)'}</div>`:`<div class="big">What note is the orange dot?</div><div class="btns">${pcs.map(p=>`<button ${a?'disabled':''} onclick="sesAns(${p}==SE.q.pc,'btn')">${NAT.includes(p)?SH[p]:SH[p]+'/'+FL[p]}</button>`).join('')}</div>`;
- h+=`<div class="fb" style="color:var(--${a?(a.ok?'grn':'red'):'mut'})">${a?(a.ok?'✓ Nice!':'It was '+nm(q.pc)+(q.type=='find'?' (shown in green)':'')):(MIC.msg||'')}</div><div class="row">`;
+ let h=q.type=='find'?`<div class="big">Play <span style="color:var(--acc)">${nm(q.pc)}</span> on the <span style="color:var(--acc)">${SN[q.s]}</span> string</div><div class="mut">${MIC.on?'🎤 Listening… play it on your real guitar':'Play it on your guitar, then tap the spot (or turn on 🎤 Mic and just play)'}</div>`:`<div class="big">What note is the orange dot?</div><div class="mut">⌨️ Type the letter (C D E F G A B). Sharps and flats: G# or Bb. Enter = next.</div><div class="btns">${pcs.map(p=>`<button ${a?'disabled':''} onclick="sesAns(${p}==SE.q.pc,'btn')">${NAT.includes(p)?SH[p]:SH[p]+'/'+FL[p]}</button>`).join('')}</div>`;
+ h+=`<div class="fb" style="color:var(--${a?(a.ok?'grn':'red'):'mut'})">${a?(a.ok?'✓ '+(a.dt/1000).toFixed(1)+'s'+(a.fast?' ⚡ fast, counts toward mastery':' (a bit slow: speed up to build mastery)'):'It was '+nm(q.pc)+(q.type=='find'?' (shown in green)':'')):(MIC.msg||'')}</div><div class="row">`;
  if(!a){h+=chip(SE.hint?'💡 Hint on':'💡 Hint (half XP)',SE.hint,'SE.hint=1;R()');if(q.type=='find')h+=chip('Show me',false,"sesAns(false,'skip')")}
  else if(!a.ok)h+=chip('Next →',true,'nextQ()');
  $('#extra').innerHTML=h+'</div>'}
 function vToday(){if(SE&&SE.q&&!SE.done)return vSes();
- const lv=Math.floor(P.xp/150)+1,g=stg(),c=ghcfg()||{};
- $('#ctl').innerHTML=`<div class="big">Level ${lv} · ${P.xp} XP · 🔥 ${P.streak||0} day streak</div><progress max="150" value="${P.xp%150}"></progress>`;let h='';
- if(SE&&SE.done){const pct=Math.round(100*SE.ok/SE.total);h+=`<div class="big">${SE.ok}/${SE.total} correct (${pct}%) · +${SE.xp} XP${SE.bonus?' incl. daily bonus':''}</div>`+(SE.adv?`<div class="tip">🎉 Stage cleared! Now on stage ${P.stage+1}: ${stg().n}.</div>`:pct>=85?`<div class="tip">🏆 Final stage cleared!</div>`:`<div class="tip">Score 85% or more to move up. Your weakest notes will show up more often next time.</div>`)+NEWB.map(id=>`<span class="bd on">🏅 ${(BD.find(b=>b[0]==id)||[0,id])[1]}</span>`).join('')}
- h+=`<div class="tip"><b>Stage ${P.stage+1} of ${STG.length}: ${g.n}</b><br>A session is 10 prompts, about 3 minutes. Play each note on your real guitar and the mic checks it, or tap the spot on screen. Short daily sessions beat long ones.</div><div class="row">${chip(SE&&SE.done?'▶ Another session':'▶ Start session (10 questions)',true,'startSes()')}</div>`;
+ const lv=Math.floor(P.xp/150)+1,g=stg(),c=ghcfg()||{},M=mastery(g);
+ $('#ctl').innerHTML=`<div class="big">Level ${lv} · ${P.xp} XP · 🔥 ${P.streak||0} day streak</div><progress max="150" value="${P.xp%150}"></progress>`;let h='';drawMap(g);
+ if(SE&&SE.done){const pct=Math.round(100*SE.ok/SE.total);h+=`<div class="big">${SE.ok}/${SE.total} correct (${pct}%) · +${SE.xp} XP${SE.bonus?' incl. daily bonus':''}</div>`+(SE.adv?`<div class="tip">🎉 Stage cleared! Now on stage ${P.stage+1}: ${stg().n}.</div>`:(mastery(stg()).p>=.9&&pct>=90)?`<div class="tip">🏆 Final stage cleared!</div>`:`<div class="tip">Not there yet. To move up: 90% of the spots on the map turn green (3 fast, correct answers in a row each) and a 90%+ session. Slow or missed spots come back more often.</div>`)+NEWB.map(id=>`<span class="bd on">🏅 ${(BD.find(b=>b[0]==id)||[0,id])[1]}</span>`).join('')}
+ h+=`<div class="tip"><b>Stage ${P.stage+1} of ${STG.length}: ${g.n}</b><br>Mastery: <b>${M.m}/${M.t}</b> spots (${Math.round(M.p*100)}%). Green = 3 fast, correct answers in a row (under 3s to name, 6s to find). Red = not yet seen or missed, orange = in progress. Level up at 90% mastery plus a 90%+ session. Sessions are 20 prompts: play each note on your real guitar (the mic checks it) or tap it. ⌨️ On a computer, type the letter to answer.</div><div class="row">${chip(SE&&SE.done?'▶ Another session':'▶ Start session (10 questions)',true,'startSes()')}</div>`;
  const nx=LS.flatMap(p=>p[1]).find(i=>!done[i[0]]);
  if(nx)h+=`<h3>Next lesson</h3><div class="ls"><div><b>${nx[1]}</b><div class="mut">${nx[2]}</div></div><button onclick="go('${nx[3]}')">Open</button></div>`;
  h+=`<h3>Badges</h3>`+BD.map(b=>`<span class="bd ${P.badges.includes(b[0])?'on':''}">${b[1]}</span>`).join('');
  h+=`<details style="margin-top:16px"><summary>☁️ Sync across devices (GitHub)</summary><div class="mut" style="margin:8px 0">Make a private repo, then a fine-grained token limited to that repo with Contents: read and write. Progress saves to fretboard-progress.json there. The token stays on this device only, so enter it once per device.</div><input id="ghrepo" placeholder="username/repo" value="${c.repo||''}"><br><br><input id="ghtok" type="password" placeholder="${c.token?'token saved (leave blank to keep)':'fine-grained token'}"><div class="row">${chip('Save and sync',true,'ghSave()')}${chip('Sync now',false,'ghSync()')}${chip('Disconnect',false,'ghOff()')}</div><div class="mut">${ghMsg}</div></details>`;
  $('#extra').innerHTML=h}
+/* ===== mastery + keyboard ===== */
+function stagePos(g){const r=[];for(const s of g.str)for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!g.nat||NAT.includes(pc))r.push(s+'-'+f)}return r}
+function mastery(g){const a=stagePos(g),m=a.filter(k=>(P.pm[k]||0)>=3).length;return{m,t:a.length,p:m/a.length}}
+function drawMap(g){draw((s,f,pc)=>{if(!g.str.includes(s)||(g.nat&&!NAT.includes(pc)))return null;const n=P.pm[s+'-'+f]||0;return{fill:n>=3?'var(--grn)':n>0?'#e0a030':'var(--red)',r:9,op:.85}});onPos=()=>{}}
+const KL={c:0,d:2,e:4,f:5,g:7,a:9,b:11};let KP=null,KT;
+function kbCtx(){if(S.tab=='today'&&SE&&SE.q&&!SE.ans&&SE.q.type=='name')return{nat:stg().nat,f:p=>sesAns(p==SE.q.pc,'key')};
+ if(S.tab=='quiz'&&S.quiz.q&&S.quiz.mode=='name'&&!S.quiz.ans)return{nat:S.quiz.nat,f:p=>answer(p==S.quiz.q.pc)};return null}
+function kbCommit(){clearTimeout(KT);const c=kbCtx(),p=KP;KP=null;if(p!==null&&c)c.f(p)}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ const k=e.key.toLowerCase();
+ if(k=='enter'||k==' '){
+  if(S.tab=='today'&&SE&&SE.ans&&!SE.ans.ok){e.preventDefault();nextQ()}
+  else if(S.tab=='quiz'&&S.quiz.ans&&!S.quiz.ans.ok){e.preventDefault();newQ();R()}
+  else if(S.tab=='today'&&(!SE||SE.done)){e.preventDefault();startSes()}
+  return}
+ let c=kbCtx();if(!c)return;
+ if(KP!==null&&(k=='#'||k=='s'||k=='b')){e.preventDefault();KP=(KP+(k=='b'?11:1))%12;kbCommit();return}
+ if(KP!==null){kbCommit();c=kbCtx();if(!c)return}
+ if(k in KL){e.preventDefault();if(c.nat)c.f(KL[k]);else{KP=KL[k];KT=setTimeout(kbCommit,450)}}});
 function toggleImp(){const I=S.imp;if(I.run){stopImp();R();return}
  I.run=1;I.b=-1;tick();timer=setInterval(tick,60000/I.bpm)}
 R();

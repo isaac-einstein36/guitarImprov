@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fretboard Trainer</title>
+<title>Fretboard Trainer</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#d9531e">
 <style>
 :root{--bg:#faf8f4;--fg:#222;--mut:#777;--card:#fff;--line:#d8d2c6;--acc:#d9531e;--blue:#2c6fbb;--grn:#2e8b57;--red:#c0392b;--wood:#efe4d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#eee;--mut:#9a9a9a;--card:#222426;--line:#3b3d40;--acc:#ff7a45;--blue:#6aa7f0;--grn:#4cc58a;--red:#ff6b5b;--wood:#2b2620;color-scheme:dark}}
@@ -139,7 +139,7 @@ function vImp(){const I=S.imp,P=prog();flats=[5,10,3,8,1,6].includes(I.key);
   if(tones.includes(pc)){const g=d==CH[c.q][1]||d==CH[c.q][3];return{fill:g?'var(--acc)':'var(--blue)',t,r:g?14:12}}
   if(sc.includes(pc))return{stroke:'var(--blue)',r:8,t:'',op:.55};return null});
  onPos=()=>{}}
-function go(t){stopImp();S.tab=t;if(t=='quiz')newQ();R()}
+function go(t){stopImp();if(String(t).startsWith('today:')){P.sel=+t.slice(6);saveStats();S.tab='today';startSes();return}S.tab=t;if(t=='quiz')newQ();R()}
 const MAJ=[0,2,4,5,7,9,11];let EA={mode:'deg',q:null,ans:null,ok:0,tot:0};
 function newE(){EA.ans=null;if(EA.mode=='deg'){const r=52+Math.floor(Math.random()*12),i=Math.floor(Math.random()*7);EA.q={root:r,i,m:r+MAJ[i]}}else{const s=Math.floor(Math.random()*6),f=Math.floor(Math.random()*8);EA.q={root:40,m:MID[s]+f}}setTimeout(playE,150)}
 function playE(){const q=EA.q;if(!q)return;tone(q.root,1.1,'sine',.3);setTimeout(()=>tone(q.m,1.5,'triangle',.3),900)}
@@ -159,7 +159,7 @@ function vShapes(){const C=S.shp,[n,fr,r,q]=SHP[C.i];flats=[5,10,3,8,1,6].includ
  if(pos[s]==f)return{fill:pc==r?'var(--acc)':'var(--blue)',t:C.lab=='deg'?INT[(pc-r+12)%12]:nm(pc),r:13};
  if(C.ov&&sc.includes(pc))return{stroke:'var(--blue)',r:8,op:.5};return null});onPos=()=>{};
  $('#extra').innerHTML=`<div class="tip"><b>${n}</b>: orange = root, blue = other notes in the shape, rings = the ${PS[q]} scale around it. Play the shape, then walk to the nearest rings and back. Shape notes sound inside; ring notes add color. Tap the intervals to see which finger is the 3rd or 7th.</div>`}
-const LS=[['Phase 1: Learn the notes',[['n1','E string naturals','Learn tab, E string only. Find E F G A B C D. E–F and B–C are 1 fret apart, the rest are 2.','learn'],['n2','A string naturals','Same pattern from open A. Say each note out loud while playing it on your real guitar.','learn'],['n3','Quiz: E and A strings','Quiz tab, only E and A strings, naturals only. Get 20 in a row.','quiz'],['n4','Octave shapes','Tap an E on the low E string, then find the E two strings up (D string, fret 2) and on the high e. Repeat for A and D.','learn'],['n5','D and G strings','Use octave shapes plus the E–F / B–C landmarks to fill in D and G.','learn'],['n6','B and e strings','High e matches low E. Find B on the B string from your G-string shapes.','learn'],['n7','Quiz: all strings, naturals','Turn on all six strings. Streak of 20.','quiz'],['n8','Sharps and flats','Turn off Naturals only and quiz until it feels automatic.','quiz'],['n9','Name notes on your guitar','Fret random spots on your real guitar and name the note before checking.','learn']]],
+const LS=[['Phase 1: Learn the notes',[['n1','Stage 1 session: E and A strings','Open a session and play each note on your real guitar. Need a refresher? Use the Learn tab first.','today:0'],['n2','Build speed on E and A','Repeat sessions (and Retry missed spots) until E and A are mostly green on the mastery map.','today:0'],['n3','Clear stage 1','Reach 90% mastery and a 90%+ session on stage 1.','today:0'],['n4','Octave shapes','Tap an E on the low E string, then find the E two strings up (D string, fret 2) and on the high e. Repeat for A and D.','learn'],['n5','Stage 2 session: add D and G','Same routine with four strings. Use the hint for octave shapes only when stuck.','today:1'],['n6','Stage 3 session: all six strings','Now include the B and high e strings.','today:2'],['n7','Master all six strings','Repeat until the whole natural-note neck is green.','today:2'],['n8','Stage 4 session: sharps and flats','Type G# or Bb on a keyboard, or use the buttons.','today:3'],['n9','Name notes on your guitar','Fret random spots on your real guitar and name the note before checking.','learn']]],
 ['Phase 2: Scales and chord shapes',[['s1','Major scale','Scales tab: C Major, degrees view. Play it up and down from a root on the low E string.','scale'],['s2','See your chords','Shapes tab: open C, G, D, Am. Find each root, 3rd and 5th, and the scale rings around it.','shapes'],['s3','Chord tones in the scale','Highlight chord tones and play only 1-3-5-7 up and down.','scale'],['s4','Three keys','Repeat the major scale in G and D.','scale']]],
 ['Phase 3: Pentatonic and blues',[['b1','Minor pentatonic box','A minor pentatonic around fret 5. Play slowly, root to root.','scale'],['b2','Add the blue note','Switch to Blues scale in A and listen for the b5.','scale'],['b3','12-bar blues loop','Improv tab, 12-bar blues in A at 60 bpm. Use 2 or 3 notes per chord and leave space.','imp'],['b4','Land on chord tones','End phrases on the orange 3rds and 7ths as chords change.','imp'],['b5','Feel mode','Hide the fretboard and play a full chorus by ear. Peek only when stuck.','imp']]],
 ['Phase 4: Ear training',[['e1','Degrees by ear','Ear tab: reach 80% over 20 questions.','ear'],['e2','Match it on your guitar','Find the mystery note on your real guitar before tapping.','ear'],['e3','Sing then play','Hum a short phrase over the backing track, then find it on the neck.','imp']]],
@@ -167,7 +167,7 @@ const LS=[['Phase 1: Learn the notes',[['n1','E string naturals','Learn tab, E s
 let done=P.done;
 function tg(id){done[id]=!done[id];saveStats();R()}
 function vPlan(){let t=0,n=0;const h=LS.map(([p,it])=>{const d=it.filter(i=>done[i[0]]).length;t+=it.length;n+=d;return `<h3>${p} · ${d}/${it.length}</h3>`+it.map(i=>`<div class="ls"><input type="checkbox" ${done[i[0]]?'checked':''} onchange="tg('${i[0]}')"><div><b>${i[1]}</b><div class="mut">${i[2]}</div></div><button onclick="go('${i[3]}')">Open</button></div>`).join('')}).join('');
- $('#ctl').innerHTML=`<div class="big">Progress: ${n} of ${t} lessons</div><progress max="${t}" value="${n}"></progress>`;$('#extra').innerHTML=h}
+ $('#ctl').innerHTML=`<div class="big">Progress: ${n} of ${t} lessons</div><progress max="${t}" value="${n}"></progress><div class="row">${chip('▶ Go to session',true,"go('today')")}<span class="mut">Sessions live on the Today tab. Lessons with Open start one for you.</span></div>`;$('#extra').innerHTML=h}
 /* ===== mic, progress, sync, today ===== */
 const MIC={on:false,pr:0,sil:0,cnt:0,cand:null,last:null,msg:''};
 function pitch(b,sr,r){if(r<.012)return -1;const n=b.length,mn=Math.floor(sr/700),mx=Math.floor(sr/70),c=new Float32Array(mx+2);let c0=0;for(let i=0;i<n;i++)c0+=b[i]*b[i];
@@ -225,24 +225,24 @@ function ghOff(){try{localStorage.removeItem('fbgh')}catch(e){}ghMsg='Disconnect
 /* gamified daily session */
 const STG=[{n:'E and A strings',str:[4,5],nat:1,ids:['n1','n2','n3']},{n:'Add D and G strings',str:[2,3,4,5],nat:1,ids:['n4','n5']},{n:'All six strings',str:[0,1,2,3,4,5],nat:1,ids:['n6','n7']},{n:'Sharps and flats',str:[0,1,2,3,4,5],nat:0,ids:['n8']}];
 const BD=[['first','First session'],['s3','3-day streak'],['s7','7-day streak'],['c100','100 correct'],['perf','Perfect session'],['mic10','Mic: 10 notes'],['st0','Stage 1 cleared'],['st1','Stage 2 cleared'],['st2','Stage 3 cleared'],['st3','Stage 4 cleared'],['ct','Chord-tone hunter']];
-let SE=null,NEWB=[];const stg=()=>STG[Math.min(P.stage,STG.length-1)];
+let SE=null,NEWB=[];const stg=()=>STG[Math.min(P.sel==null?P.stage:Math.min(P.sel,P.stage),STG.length-1)];
 function award(id){if(!P.badges.includes(id)){P.badges.push(id);NEWB.push(id)}}
-function startSes(){SE={i:0,ok:0,combo:0,xp:0,total:20};NEWB=[];nextQ()}
-function nextQ(){if(SE.i>=SE.total)return endSes();const g=stg(),c=[];
+function startSes(len,opt){opt=opt||{};SE=Object.assign({i:0,ok:0,combo:0,xp:0,total:len||P.len||20,miss:[]},opt);if(SE.timed)SE.end=Date.now()+SE.timed*1000;NEWB=[];try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}nextQ()}
+function nextQ(){if(SE.i>=SE.total)return endSes();const g=stg();let c=[];
  for(const s of g.str)for(let f=0;f<=12;f++){const pc=pcAt(s,f);if(!g.nat||NAT.includes(pc)){const n=P.pm[s+'-'+f]||0;c.push({s,f,pc,w:weight(pc)*(n>=3?.3:4-n)})}}
- let t=c.reduce((a,x)=>a+x.w,0)*Math.random(),q=c[c.length-1];for(const x of c){t-=x.w;if(t<=0){q=x;break}}
+ if(SE.pool){const f2=c.filter(x=>SE.pool.includes(x.s+'-'+x.f));if(f2.length)c=f2}let t=c.reduce((a,x)=>a+x.w,0)*Math.random(),q=c[c.length-1];for(const x of c){t-=x.w;if(t<=0){q=x;break}}
  SE.q={...q,type:Math.random()<.65?'find':'name'};SE.ans=null;SE.hint=0;SE.t0=Date.now();R()}
 function sesAns(ok,how){const q=SE.q;if(SE.ans)return;const dt=Date.now()-SE.t0,fast=ok&&dt<=(q.type=='find'?6000:3000)&&!SE.hint,pk=q.s+'-'+q.f;P.pm[pk]=!ok?0:fast?(P.pm[pk]||0)+1:(P.pm[pk]||0);SE.ans={ok,dt,fast};SE.i++;stats[q.pc]=stats[q.pc]||[0,0];P.total++;
  if(ok){SE.ok++;SE.combo++;P.correct++;stats[q.pc][0]++;const x=Math.round(10*(1+Math.min(SE.combo-1,4)*.25)*(SE.hint?.5:1))+(fast?5:0);SE.xp+=x;P.xp+=x;if(how=='mic'){P.mic++;if(P.mic>=10)award('mic10')}}
- else{SE.combo=0;stats[q.pc][1]++}
- saveStats();R();if(ok)setTimeout(()=>{if(SE&&SE.q===q)nextQ()},800)}
-function endSes(){const acc=SE.ok/SE.total,td=new Date().toLocaleDateString('en-CA');SE.done=1;SE.q=null;
+ else{SE.combo=0;stats[q.pc][1]++;SE.miss.push(q.s+'-'+q.f)}
+ saveStats();tone(MID[q.s]+q.f,.9);R();if(ok||SE.timed)setTimeout(()=>{if(SE&&SE.q===q&&!SE.done)nextQ()},ok?(SE.timed?350:800):900)}
+function endSes(){if(SE.done)return;if(SE.timed)SE.total=Math.max(SE.i,1);LASTMISS=SE.miss||[];const acc=SE.ok/SE.total,td=new Date().toLocaleDateString('en-CA');SE.done=1;SE.q=null;
  if(P.last!=td){const y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');P.streak=P.last==y?(P.streak||0)+1:1;P.last=td;P.xp+=20;SE.xp+=20;SE.bonus=1}
  award('first');if(P.streak>=3)award('s3');if(P.streak>=7)award('s7');if(P.correct>=100)award('c100');if(acc==1)award('perf');
- SE.adv=0;if(acc>=.9&&mastery(stg()).p>=.9){stg().ids.forEach(id=>done[id]=1);award('st'+Math.min(P.stage,3));if(P.stage<STG.length-1){P.stage++;SE.adv=1}}
+ SE.adv=0;if(SE.timed&&SE.ok>(P.hs||0)){P.hs=SE.ok;SE.hs=1}(P.hist=P.hist||[]).push({d:td,s:STG.indexOf(stg())+1,a:Math.round(acc*100),n:SE.total,t:SE.timed?1:0});P.hist=P.hist.slice(-30);if(!SE.timed&&!SE.pool&&acc>=.9&&mastery(stg()).p>=.9&&(P.sel==null||P.sel>=P.stage)){stg().ids.forEach(id=>done[id]=1);award('st'+Math.min(P.stage,3));if(P.stage<STG.length-1){P.stage++;P.sel=null;SE.adv=1}}
  saveStats();R()}
 function vSes(){const q=SE.q,a=SE.ans,g=stg();flats=false;
- $('#ctl').innerHTML=`<div class="row"><b>Question ${Math.min(a?SE.i:SE.i+1,SE.total)}/${SE.total}</b><label>combo ×${SE.combo} · +${SE.xp} XP</label>${chip('✕ End',false,'SE=null;R()')}</div><progress max="${SE.total}" value="${SE.i}"></progress>`;
+ $('#ctl').innerHTML=`<div class="row"><b>${SE.timed?'Speed round':'Question '+Math.min(a?SE.i:SE.i+1,SE.total)+'/'+SE.total}</b><label>combo ×${SE.combo} · +${SE.xp} XP${SE.timed?' · ⏱ <span id="tm">'+Math.max(0,Math.ceil((SE.end-Date.now())/1000))+'</span>s':''}</label>${chip('← Back to Today',false,'SE=null;R()')}</div><progress max="${SE.timed?SE.timed:SE.total}" value="${SE.timed?Math.max(0,(SE.end-Date.now())/1000):SE.i}"></progress>`;
  const ring=(s,pc)=>SE.hint&&!a&&pc==q.pc&&g.str.includes(s);
  if(q.type=='find'){draw((s,f,pc)=>a?((s==q.s&&pc==q.pc)?{fill:'var(--grn)',t:nm(pc),r:13}:null):(ring(s,pc)&&s!=q.s?{stroke:'var(--acc)',r:10,op:.7}:null));onPos=(s,f)=>{if(!SE.ans)sesAns(s==q.s&&pcAt(s,f)==q.pc,'tap')}}
  else{draw((s,f,pc)=>(s==q.s&&f==q.f)?{fill:a?(a.ok?'var(--grn)':'var(--red)'):'var(--acc)',r:15,t:a?nm(pc):'?',fs:13}:(ring(s,pc)?{stroke:'var(--acc)',r:10,op:.7}:null));onPos=()=>{}}
@@ -255,11 +255,11 @@ function vSes(){const q=SE.q,a=SE.ans,g=stg();flats=false;
 function vToday(){if(SE&&SE.q&&!SE.done)return vSes();
  const lv=Math.floor(P.xp/150)+1,g=stg(),c=ghcfg()||{},M=mastery(g);
  $('#ctl').innerHTML=`<div class="big">Level ${lv} · ${P.xp} XP · 🔥 ${P.streak||0} day streak</div><progress max="150" value="${P.xp%150}"></progress>`;let h='';drawMap(g);
- if(SE&&SE.done){const pct=Math.round(100*SE.ok/SE.total);h+=`<div class="big">${SE.ok}/${SE.total} correct (${pct}%) · +${SE.xp} XP${SE.bonus?' incl. daily bonus':''}</div>`+(SE.adv?`<div class="tip">🎉 Stage cleared! Now on stage ${P.stage+1}: ${stg().n}.</div>`:(mastery(stg()).p>=.9&&pct>=90)?`<div class="tip">🏆 Final stage cleared!</div>`:`<div class="tip">Not there yet. To move up: 90% of the spots on the map turn green (3 fast, correct answers in a row each) and a 90%+ session. Slow or missed spots come back more often.</div>`)+NEWB.map(id=>`<span class="bd on">🏅 ${(BD.find(b=>b[0]==id)||[0,id])[1]}</span>`).join('')}
- h+=`<div class="tip"><b>Stage ${P.stage+1} of ${STG.length}: ${g.n}</b><br>Mastery: <b>${M.m}/${M.t}</b> spots (${Math.round(M.p*100)}%). Green = 3 fast, correct answers in a row (under 3s to name, 6s to find). Red = not yet seen or missed, orange = in progress. Level up at 90% mastery plus a 90%+ session. Sessions are 20 prompts: play each note on your real guitar (the mic checks it) or tap it. ⌨️ On a computer, type the letter to answer.</div><div class="row">${chip(SE&&SE.done?'▶ Another session':'▶ Start session (10 questions)',true,'startSes()')}</div>`;
+ if(SE&&SE.done){const pct=Math.round(100*SE.ok/SE.total);h+=`<div class="big">${SE.ok}/${SE.total} correct (${pct}%) · +${SE.xp} XP${SE.bonus?' incl. daily bonus':''}</div>${SE.hs?'<div class="tip">🏆 New speed-round record!</div>':SE.timed?'<div class="mut">Record: '+P.hs+'</div>':''}${SE.miss&&SE.miss.length?'<div class="mut">Missed: '+[...new Set(SE.miss)].map(k=>{const [a,b]=k.split('-');return nm(pcAt(+a,+b))+' ('+SN[a]+' string, fret '+b+')'}).join(', ')+'</div>':''}`+(SE.adv?`<div class="tip">🎉 Stage cleared! Now on stage ${P.stage+1}: ${stg().n}.</div>`:(mastery(stg()).p>=.9&&pct>=90)?`<div class="tip">🏆 Final stage cleared!</div>`:`<div class="tip">Not there yet. To move up: 90% of the spots on the map turn green (3 fast, correct answers in a row each) and a 90%+ session. Slow or missed spots come back more often.</div>`)+NEWB.map(id=>`<span class="bd on">🏅 ${(BD.find(b=>b[0]==id)||[0,id])[1]}</span>`).join('')}
+ h+=`<div class="tip"><b>Practicing stage ${STG.indexOf(g)+1} of ${STG.length}: ${g.n}</b><br>Mastery: <b>${M.m}/${M.t}</b> spots (${Math.round(M.p*100)}%). Green = 3 fast, correct answers in a row (under 3s to name, 6s to find). Red = not yet seen or missed, orange = in progress. Level up at 90% mastery plus a 90%+ session. Sessions are 20 prompts: play each note on your real guitar (the mic checks it) or tap it. ⌨️ On a computer, type the letter to answer.</div><div class="row"><label>Stage</label>${STG.map((x,i)=>i<=P.stage?chip(i+1,STG.indexOf(g)==i,'P.sel='+i+';saveStats();R()'):'').join('')}<label>Length</label>${[10,20,40].map(n=>chip(n,(P.len||20)==n,'P.len='+n+';saveStats();R()')).join('')}</div><div class="row">${chip(SE&&SE.done?'▶ Repeat session':'▶ Start session',true,'startSes()')}${chip('⚡ Speed round (60s)',false,'startSes(9999,{timed:60})')}${LASTMISS.length?chip('🔁 Retry '+LASTMISS.length+' missed spots',false,'startSes(Math.min(20,LASTMISS.length*2),{pool:LASTMISS.slice()})'):''}</div>`;
  const nx=LS.flatMap(p=>p[1]).find(i=>!done[i[0]]);
  if(nx)h+=`<h3>Next lesson</h3><div class="ls"><div><b>${nx[1]}</b><div class="mut">${nx[2]}</div></div><button onclick="go('${nx[3]}')">Open</button></div>`;
- h+=`<h3>Badges</h3>`+BD.map(b=>`<span class="bd ${P.badges.includes(b[0])?'on':''}">${b[1]}</span>`).join('');
+ h+=`<h3>Recent sessions (bar height = accuracy) · speed record ${P.hs||0}</h3><div style="height:56px;display:flex;align-items:flex-end;gap:3px">${(P.hist||[]).slice(-14).map(x=>`<span title="${x.d} stage ${x.s}${x.t?' speed round':''}: ${x.a}%" style="width:18px;height:${Math.max(4,x.a*.5)}px;background:var(--${x.a>=90?'grn':x.a>=70?'blue':'red'})"></span>`).join('')||'<span class="mut">none yet</span>'}</div>`;h+=`<h3>Badges</h3>`+BD.map(b=>`<span class="bd ${P.badges.includes(b[0])?'on':''}">${b[1]}</span>`).join('');
  h+=`<details style="margin-top:16px"><summary>☁️ Sync across devices (GitHub)</summary><div class="mut" style="margin:8px 0">Make a private repo, then a fine-grained token limited to that repo with Contents: read and write. Progress saves to fretboard-progress.json there. The token stays on this device only, so enter it once per device.</div><input id="ghrepo" placeholder="username/repo" value="${c.repo||''}"><br><br><input id="ghtok" type="password" placeholder="${c.token?'token saved (leave blank to keep)':'fine-grained token'}"><div class="row">${chip('Save and sync',true,'ghSave()')}${chip('Sync now',false,'ghSync()')}${chip('Disconnect',false,'ghOff()')}</div><div class="mut">${ghMsg}</div></details>`;
  $('#extra').innerHTML=h}
 /* ===== mastery + keyboard ===== */
@@ -281,6 +281,10 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPU
  if(KP!==null&&(k=='#'||k=='s'||k=='b')){e.preventDefault();KP=(KP+(k=='b'?11:1))%12;kbCommit();return}
  if(KP!==null){kbCommit();c=kbCtx();if(!c)return}
  if(k in KL){e.preventDefault();if(c.nat)c.f(KL[k]);else{KP=KL[k];KT=setTimeout(kbCommit,450)}}});
+/* ===== session extras ===== */
+let LASTMISS=[];
+setInterval(()=>{if(SE&&SE.timed&&!SE.done&&SE.q){const left=Math.ceil((SE.end-Date.now())/1000);if(left<=0)endSes();else{const e=$('#tm');if(e)e.textContent=left;const p=$('#ctl progress');if(p)p.value=left}}},250);
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=='?'&&S.tab=='today'&&SE&&SE.q&&!SE.ans){SE.hint=1;R()}});
 function toggleImp(){const I=S.imp;if(I.run){stopImp();R();return}
  I.run=1;I.b=-1;tick();timer=setInterval(tick,60000/I.bpm)}
 R();
